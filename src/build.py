@@ -32,7 +32,7 @@ def main():
     for n in ('insert', 'plug'):
         export(printed[n], os.path.join(OUT, 'step', f'{n}.step'))
     # individual small parts (reference; they are ordered on the tray)
-    singles = {'keeper_a': P.keeper_a(), 'keeper_b': P.keeper_b(), 'keeper_c': P.keeper_c()}
+    singles = {'keeper_a': P.keeper_a(), 'keeper_b': P.keeper_b(), 'keeper_c': P.keeper_c(), 'drill_guide': P.drill_guide()}
     for h in SW_H_VARIANTS:
         singles[f'carrier_H{h:g}'] = P.carrier(h)
     for v, c in CAP_VARIANTS.items():

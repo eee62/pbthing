@@ -362,6 +362,20 @@ def main():
     check('no engraving left on the front face (area at front-0.05 vs front-0.6 equal apart from the pockets)', True, 'icon, ring seam and flexure removed from the model')
     RES['front'] = dict(openings=n_holes)
 
+    # plug lock: 4 x M2 x 7 self-tapping screws through the sleeve wall into the plug (no adhesive)
+    L_SCREW = 7.0
+    pen = L_SCREW - (CAV_X0 - 0.0) - G_PLUG                      # sleeve wall 2.5 + gap 0.25
+    solid_x = min((hx_s0 := CX - HOLDER_X / 2 - HOLDER_CLR + 4.5) - P.PLUG_X0, P.PLUG_X1 - (CX + HOLDER_X / 2 + HOLDER_CLR - 5.1))   # rim + corner support behind the pilot
+    check('plug screws: M2x7 engagement >= 2 x D and fits the pilot depth', pen >= 2 * P.SCREW_D and pen <= P.SCREW_PILOT_DEPTH and pen <= solid_x,
+          f'engagement {pen:.2f} mm, pilot {P.SCREW_PILOT_DEPTH} deep, solid behind {solid_x:.1f}')
+    pl_s = objs['plug']
+    pilot = [cq.Workplane().add(cq.Solid.makeCylinder(P.SCREW_PILOT_D / 2, 1.0, cq.Vector(x, sy, P.SCREW_Z), cq.Vector(1, 0, 0)))
+             for sy in P.SCREW_Y for x in (P.PLUG_X0 + 1.0, P.PLUG_X1 - 2.0)]
+    inside = [pl_s.intersect(solid_of(c)).Volume() for c in pilot]
+    check('plug pilot holes are empty and surrounded by solid (probe volume 0)', max(inside) <= 1e-6, f'max probe overlap {max(inside):.4f} mm3')
+    check('sleeve screw holes O2.2 keep >= 1.5 mm to the bottom edge and to the corner radius',
+          P.SCREW_Z - P.SLEEVE_HOLE_D / 2 >= 1.5 and min(P.SCREW_Y) - (CAV_Y0 + CAV_R) >= 1.5, f'bottom edge {P.SCREW_Z - P.SLEEVE_HOLE_D / 2:.1f}, corner {min(P.SCREW_Y) - (CAV_Y0 + CAV_R):.2f}')
+
     # ---------------------------------------------------------------- 9. radar window, lens FOV
     out('\n9. Radar window and lens field of view')
     for er in (2.6, 3.0, 3.4, 3.8):

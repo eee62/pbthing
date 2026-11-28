@@ -177,6 +177,31 @@ SW_ZCLR = 0.15                       # switch body top to carrier bridge (lost m
 KNOB_HOLE_D2 = 7.4
 DIMPLE_D2 = 10.0
 SUPPORT_TOP = HOLDER_Z0
+# plug lock without adhesive: 4 x M2 x 7 self-tapping screws through the sleeve side walls into the plug supports
+SCREW_Y = (CY - 30.35, CY + 30.35)       # on the straight part of the cavity wall (corner radius ends at y 6.5 / 70.7), over the plug corner supports
+SCREW_Z = 3.0                             # 3 mm above the sleeve bottom, inside the 0-6 mm rim band
+SCREW_D, SCREW_PILOT_D, SCREW_PILOT_DEPTH = 2.0, 1.7, 4.5     # M2 self-tapping into 9000HE: pilot 1.7
+SLEEVE_HOLE_D = 2.2                       # clearance hole drilled in the sleeve wall (2.5 mm thick)
+
+
+def cyl_x(x0, x1, y, z, d):
+    """Cylinder along x."""
+    return cq.Workplane().add(cq.Solid.makeCylinder(d / 2, x1 - x0, cq.Vector(x0, y, z), cq.Vector(1, 0, 0)))
+
+
+def drill_guide():
+    """Collar that slips over the sleeve's bottom end (sleeve frame, z 0..10) and guides a O2.2 drill to the 4 screw positions
+    (O2.4 guide holes, 3.3 mm long). Print it with the tray; the plug is not needed to drill."""
+    ox0, ox1, oy0, oy1, r = 0.0, 29.4, 0.0, 77.2, CAV_R + 2.5
+    c = 0.3                                  # slip clearance around the sleeve
+    w = 3.0
+    outer = rrect(ox0 - c - w, ox1 + c + w, oy0 - c - w, oy1 + c + w, 0, 10.0, r + c + w)
+    inner = rrect(ox0 - c, ox1 + c, oy0 - c, oy1 + c, -1, 11.0, r + c)
+    g = outer.cut(inner)
+    for sy in SCREW_Y:
+        g = g.cut(cyl_x(ox0 - c - w - 1, ox0 + 0.01, sy, SCREW_Z, 2.4))
+        g = g.cut(cyl_x(ox1 - 0.01, ox1 + c + w + 1, sy, SCREW_Z, 2.4))
+    return g
 
 
 def plug():
@@ -200,10 +225,14 @@ def plug():
         box(hx0 - 1.2, hx1 + 1.2, hy1, hy1 + 1.2, HOLDER_Z0 - 4.0, HOLDER_Z0 + 2.0),
     ])
     # four corner supports under the holder bottom
-    sup = union_all([box(x0, x1, y0, y1, 0, SUPPORT_TOP) for (x0, x1) in ((hx0 - 1.2, hx0 + 3.0), (hx1 - 3.6, hx1 + 1.2))
+    sup = union_all([box(x0, x1, y0, y1, 0, SUPPORT_TOP) for (x0, x1) in ((hx0 - 1.2, hx0 + 4.5), (hx1 - 5.1, hx1 + 1.2))
                      for (y0, y1) in ((hy0 - 1.2, hy0 + 3.0), (CY - 1.5, CY + 1.5), (hy1 - 3.0, hy1 + 1.2))])
-    sup = sup.cut(box(hx0 + 3.0, hx1 - 3.6, CY - 10, CY + 10, -1, 30))      # centre pair only at the x walls
+    sup = sup.cut(box(hx0 + 4.5, hx1 - 5.1, CY - 10, CY + 10, -1, 30))      # centre pair only at the x walls
     p = union_all([base, rim, housing, walls, sup])
+    # screw pilot holes from both outer side faces, blind, 4.5 deep (solid is 4.7 / 5.3 mm there: rim + corner support)
+    for sy in SCREW_Y:
+        p = p.cut(cyl_x(PLUG_X0 - 0.01, PLUG_X0 + SCREW_PILOT_DEPTH, sy, SCREW_Z, SCREW_PILOT_D))
+        p = p.cut(cyl_x(PLUG_X1 - SCREW_PILOT_DEPTH, PLUG_X1 + 0.01, sy, SCREW_Z, SCREW_PILOT_D))
     # wire passage through the -y thin wall (switch wires and holder leads run up the -y end gap)
     p = p.cut(box(CX - 4.0, CX + 4.0, hy0 - 1.3, hy0 + 0.1, HOLDER_Z0 - 4.1, HOLDER_Z0 - 0.1))
     # wire passage through the -y thin wall (switch wires and holder leads go up the -y end)
@@ -313,6 +342,7 @@ def tray_items():
     items.append(('keeper_a', _lay(keeper_a(), 4.0, 32.0)))
     items.append(('keeper_b', _lay(keeper_b(), 32.0, 32.0)))
     items.append(('keeper_c', _lay(keeper_c(), 60.0, 32.0)))
+    items.append(('drill_guide', _lay(drill_guide(), 4.0, 58.0)))
     return items
 
 
